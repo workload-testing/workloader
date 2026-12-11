@@ -18,7 +18,7 @@ jobs:
           import sys, base64, json
           p = sys.stdin.read().strip(); p += "=" * (-len(p) % 4)
           c = json.loads(base64.urlsafe_b64decode(p))
-          for k in ("iss", "sub", "aud", "repository", "repository_owner", "ref", "workflow_ref", "environment"):
+          for k in ("iss", "sub", "aud", "repository", "repository_owner", "ref", "workflow", "workflow_ref", "environment"):
               print(f"{k}: {c.get(k)}")'
       - name: Load secrets via Workload Identity
         id: op
