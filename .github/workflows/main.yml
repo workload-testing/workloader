@@ -24,7 +24,7 @@ jobs:
         id: op
         uses: 1password/load-secrets-action@v5
         with:
-          export-env: true
+          export-env: true 
         env:
           OP_WORKLOAD_ID: ${{ vars.OP_WORKLOAD_ID }}
           OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
