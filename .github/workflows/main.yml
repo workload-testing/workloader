@@ -23,7 +23,7 @@ jobs:
       - name: Load secrets via Workload Identity
         id: op
         uses: 1password/load-secrets-action@v5
-        with:
+        with: 
           export-env: true 
         env:
           OP_WORKLOAD_ID: ${{ vars.OP_WORKLOAD_ID }}
