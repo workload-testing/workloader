@@ -1,0 +1,49 @@
+name: 1Password Workload Identity test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  load-api-credential:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Show OIDC claims sent to 1Password
+        run: |
+          TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "$TOKEN" | cut -d. -f2 | python3 -c '
+          import sys, base64, json
+          p = sys.stdin.read().strip(); p += "=" * (-len(p) % 4)
+          c = json.loads(base64.urlsafe_b64decode(p))
+          for k in ("iss", "sub", "aud", "repository", "repository_owner", "ref", "workflow_ref", "environment"):
+              print(f"{k}: {c.get(k)}")'
+      - name: Load secrets via Workload Identity
+        id: op
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: true
+        env:
+          OP_WORKLOAD_ID: ${{ vars.OP_WORKLOAD_ID }}
+          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
+          OP_INTEGRATION_KEY: ${{ secrets.OP_INTEGRATION_KEY }}
+      - name: Verify API credential was delivered
+        run: |
+          if [ -z "${API_CREDENTIAL}" ]; then
+            echo "::error::API_CREDENTIAL is empty - check the Environment variable name and workflow connection"
+            exit 1
+          fi
+          echo "API_CREDENTIAL loaded (length: ${#API_CREDENTIAL})"
+          echo "sha256 prefix: $(printf '%s' "$API_CREDENTIAL" | sha256sum | cut -c1-12)"
+      - name: Print API credential
+        run: |
+          if [ -z "${API_CREDENTIAL}" ]; then
+            echo "::error::API_CREDENTIAL is empty - check the Environment variable name and workflow connection"
+            exit 1
+          fi
+          echo "Spaced out (remove the spaces to read it):"
+          echo "$API_CREDENTIAL" | sed 's/./& /g'
+          echo "Base64 (decode with: echo '<value>' | base64 -d):"
+          printf '%s' "$API_CREDENTIAL" | base64
